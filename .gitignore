@@ -1,0 +1,18 @@
+# Maven
+target/
+*.class
+
+# Node.js
+node_modules/
+dist/
+build/
+.env
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -16,6 +16,7 @@ export default function AgentView() {
   const loadPlanning = async () => {
     setLoading(true)
     try { const { data } = await agentAPI.getPlanning(); setPlanning(data) }
+    catch (e) { flash('✗ ' + (e.response?.data?.message || 'Erreur de chargement des données')) }
     finally { setLoading(false) }
   }
 

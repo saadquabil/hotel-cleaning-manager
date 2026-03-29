@@ -27,8 +27,6 @@ CREATE DATABASE hotel_manager;
 3. Clic droit sur `HotelManagerApplication.java` → **Run**
 4. ✅ Le backend démarre sur http://localhost:8080
 
-**Les données de démo sont créées automatiquement au premier démarrage.**
-
 ### Étape 3 — Frontend (Terminal)
 
 ```bash
@@ -39,18 +37,7 @@ npm run dev
 
 Ouvrez http://localhost:5173
 
----
 
-## Comptes de démonstration
-
-| Rôle | Email | Mot de passe |
-|------|-------|-------------|
-| Admin | admin@hotel.com | admin123 |
-| Superviseur | sophie@hotel.com | sophie123 |
-| Agent | karim@hotel.com | karim123 |
-| Agent | fatima@hotel.com | fatima123 |
-
----
 
 ## API Endpoints
 
@@ -77,6 +64,6 @@ Ouvrez http://localhost:5173
 ---
 
 ## Stack Technique
-- **Backend** : Spring Boot 3.2 + Spring Security + JWT + JPA + PostgreSQL
+- **Backend** : Spring Boot 3.2 + Spring Security  + PostgreSQL
 - **Frontend** : React 18 + Vite + Axios
-- **Design** : Cormorant Garamond + DM Sans, palette or champagne
+

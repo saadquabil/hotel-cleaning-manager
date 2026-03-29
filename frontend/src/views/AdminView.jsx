@@ -20,6 +20,8 @@ export default function AdminView({ activeTab: tab, setTab }) {
     try {
       const [c, u] = await Promise.all([adminAPI.getChambres(), adminAPI.getUsers()])
       setChambres(c.data); setUsers(u.data)
+    } catch (e) {
+      flash('✗ ' + (e.response?.data?.message || 'Erreur de chargement des données'))
     } finally { setLoading(false) }
   }
 

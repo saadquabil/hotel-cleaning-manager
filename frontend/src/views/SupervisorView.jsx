@@ -27,6 +27,8 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
       ])
       setTaches(t.data); setAffectations(a.data)
       setChambres(c.data); setAgents(ag.data)
+    } catch (e) {
+      flash('✗ ' + (e.response?.data?.message || 'Erreur de chargement des données'))
     } finally { setLoading(false) }
   }
 

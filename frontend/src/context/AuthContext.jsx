@@ -17,6 +17,21 @@ export function AuthProvider({ children }) {
     }
   }, [token])
 
+  useEffect(() => {
+    const interceptor = axios.interceptors.response.use(
+      res => res,
+      err => {
+        if (err.response?.status === 401) {
+          setUser(null); setToken(null)
+          localStorage.removeItem('hm_user'); localStorage.removeItem('hm_token')
+          delete axios.defaults.headers.common['Authorization']
+        }
+        return Promise.reject(err)
+      }
+    )
+    return () => axios.interceptors.response.eject(interceptor)
+  }, [])
+
   const login = (userData, jwt) => {
     setUser(userData)
     setToken(jwt)

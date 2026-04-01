@@ -43,6 +43,9 @@ public class ChambreService {
 
     public ChambreResponse update(Long id, ChambreRequest request) {
         Chambre chambre = findOrThrow(id);
+        if (repo.existsByNumeroAndIdNot(request.getNumero(), id)) {
+            throw new BadRequestException("Le numero de chambre " + request.getNumero() + " est deja utilise");
+        }
         chambre.setNumero(request.getNumero());
         chambre.setEtage(request.getEtage());
         chambre.setType(request.getType());

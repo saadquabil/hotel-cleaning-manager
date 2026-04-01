@@ -1,0 +1,36 @@
+#!/bin/sh
+# Maven Wrapper script
+set -e
+MAVEN_PROJECTBASEDIR="${MAVEN_BASEDIR:-$(cd "$(dirname "$0")" && pwd)}"
+MAVEN_WRAPPER_JAR="$MAVEN_PROJECTBASEDIR/.mvn/wrapper/maven-wrapper.jar"
+MAVEN_WRAPPER_PROPERTIES="$MAVEN_PROJECTBASEDIR/.mvn/wrapper/maven-wrapper.properties"
+
+if [ ! -f "$MAVEN_WRAPPER_JAR" ]; then
+  if [ -f "$MAVEN_WRAPPER_PROPERTIES" ]; then
+    wrapperUrl=$(grep 'wrapperUrl' "$MAVEN_WRAPPER_PROPERTIES" | cut -d'=' -f2-)
+    if command -v wget > /dev/null; then
+      wget -q -O "$MAVEN_WRAPPER_JAR" "$wrapperUrl"
+    elif command -v curl > /dev/null; then
+      curl -s -o "$MAVEN_WRAPPER_JAR" "$wrapperUrl"
+    fi
+  fi
+fi
+
+if [ -f "$MAVEN_WRAPPER_JAR" ]; then
+  exec java -jar "$MAVEN_WRAPPER_JAR" "$@"
+else
+  # Fallback: download Maven directly
+  DIST_URL=$(grep 'distributionUrl' "$MAVEN_WRAPPER_PROPERTIES" | cut -d'=' -f2-)
+  MAVEN_HOME="$MAVEN_PROJECTBASEDIR/.mvn/wrapper/dists"
+  if [ ! -d "$MAVEN_HOME/apache-maven" ]; then
+    mkdir -p "$MAVEN_HOME"
+    DIST_FILE="$MAVEN_HOME/maven.zip"
+    if command -v curl > /dev/null; then
+      curl -s -o "$DIST_FILE" "$DIST_URL"
+    elif command -v wget > /dev/null; then
+      wget -q -O "$DIST_FILE" "$DIST_URL"
+    fi
+    cd "$MAVEN_HOME" && unzip -q "$DIST_FILE" && mv apache-maven-* apache-maven
+  fi
+  exec "$MAVEN_HOME/apache-maven/bin/mvn" -Dmaven.multiModuleProjectDirectory="$MAVEN_PROJECTBASEDIR" "$@"
+fi

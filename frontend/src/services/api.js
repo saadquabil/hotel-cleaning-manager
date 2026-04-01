@@ -35,3 +35,11 @@ export const agentAPI = {
   getPlanning:    ()          => axios.get(`${BASE}/agent/planning`),
   updateStatut:   (id, stat)  => axios.patch(`${BASE}/agent/taches/${id}/statut`, { statut: stat }),
 }
+
+export const extractError = (err, fallback = 'Une erreur est survenue') => {
+  return err?.response?.data?.message || fallback
+}
+
+export const extractFieldErrors = (err) => {
+  return err?.response?.data?.errors || {}
+}

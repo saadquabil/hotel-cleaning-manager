@@ -9,11 +9,12 @@ public class UtilisateurRequest {
     @NotBlank(message = "Nom obligatoire")
     private String nom;
 
-    @NotBlank @Email
+    @NotBlank(message = "Email obligatoire")
+    @Email(message = "Format d'email invalide")
     private String email;
 
     private String motDePasse;
 
-    @NotNull
+    @NotNull(message = "Le rôle est obligatoire")
     private Utilisateur.Role role;
 }

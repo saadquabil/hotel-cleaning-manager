@@ -5,15 +5,19 @@ import com.hotel.manager.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
+@Profile("dev")
 @RequiredArgsConstructor
 @Slf4j
 public class DataInitializer implements CommandLineRunner {
 
     private final UtilisateurRepository utilisateurRepo;
     private final ChambreRepository chambreRepo;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public void run(String... args) {
@@ -23,19 +27,19 @@ public class DataInitializer implements CommandLineRunner {
 
             utilisateurRepo.save(Utilisateur.builder()
                 .nom("Admin Hotel").email("admin@hotel.com")
-                .motDePasse("admin123").role(Utilisateur.Role.ADMIN).build());
+                .motDePasse(passwordEncoder.encode("admin123")).role(Utilisateur.Role.ADMIN).build());
 
             utilisateurRepo.save(Utilisateur.builder()
                 .nom("Sophie Martin").email("sophie@hotel.com")
-                .motDePasse("sophie123").role(Utilisateur.Role.SUPERVISEUR).build());
+                .motDePasse(passwordEncoder.encode("sophie123")).role(Utilisateur.Role.SUPERVISEUR).build());
 
             utilisateurRepo.save(Utilisateur.builder()
                 .nom("Karim Benali").email("karim@hotel.com")
-                .motDePasse("karim123").role(Utilisateur.Role.AGENT).build());
+                .motDePasse(passwordEncoder.encode("karim123")).role(Utilisateur.Role.AGENT).build());
 
             utilisateurRepo.save(Utilisateur.builder()
                 .nom("Fatima Zahra").email("fatima@hotel.com")
-                .motDePasse("fatima123").role(Utilisateur.Role.AGENT).build());
+                .motDePasse(passwordEncoder.encode("fatima123")).role(Utilisateur.Role.AGENT).build());
 
             log.info("Utilisateurs de demo crees.");
         }

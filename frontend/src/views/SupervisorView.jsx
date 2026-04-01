@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { supervisorAPI } from '../services/api'
+﻿import { useState, useEffect, useMemo } from 'react'
+import { supervisorAPI, extractError, extractFieldErrors } from '../services/api'
 import { EtatBadge, TypeBadge, Modal, Spinner, EmptyState, Topbar } from '../components/UI'
 
 export default function SupervisorView({ activeTab: tab, setTab }) {
@@ -10,9 +10,16 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(null)
   const [form, setForm] = useState({})
+  const [formErrors, setFormErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [filter, setFilter] = useState('')
+
+  const today = useMemo(() => {
+    const now = new Date()
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset())
+    return now.toISOString().split('T')[0]
+  }, [])
 
   useEffect(() => { loadAll() }, [])
 
@@ -25,39 +32,98 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
         supervisorAPI.getChambres(),
         supervisorAPI.getAgents(),
       ])
-      setTaches(t.data); setAffectations(a.data)
-      setChambres(c.data); setAgents(ag.data)
+      setTaches(t.data)
+      setAffectations(a.data)
+      setChambres(c.data)
+      setAgents(ag.data)
     } catch (e) {
-      flash('✗ ' + (e.response?.data?.message || 'Erreur de chargement des données'))
-    } finally { setLoading(false) }
+      flash('✗ ' + extractError(e, 'Erreur de chargement des donnees'))
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const flash = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3000) }
+  const flash = (m) => {
+    setMsg(m)
+    setTimeout(() => setMsg(''), 4000)
+  }
+
+  const openTacheModal = () => {
+    setFormErrors({})
+    setModal({ type: 'tache' })
+    setForm({ typeTache: 'NETTOYAGE_STANDARD', date: today, chambreId: '' })
+  }
+
+  const openAffectationModal = () => {
+    setFormErrors({})
+    setModal({ type: 'affectation' })
+    setForm({ dateAffectation: today, agentId: '', tacheId: '', commentaire: '' })
+  }
 
   const saveTache = async () => {
+    const errors = {}
+    if (!form.date) errors.date = 'Champ obligatoire'
+    if (form.date && form.date < today) errors.date = 'La date ne peut pas etre dans le passe'
+    if (!form.typeTache) errors.typeTache = 'Champ obligatoire'
+    if (!form.chambreId) errors.chambreId = 'Champ obligatoire'
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors)
+      return
+    }
+
     setSaving(true)
+    setFormErrors({})
     try {
       await supervisorAPI.createTache({ ...form, chambreId: +form.chambreId })
-      await loadAll(); setModal(null); flash('✓ Tâche créée')
-    } catch (e) { flash('✗ ' + (e.response?.data?.message || 'Erreur')) }
-    finally { setSaving(false) }
+      await loadAll()
+      setModal(null)
+      flash('✓ Tache creee')
+    } catch (e) {
+      setFormErrors(extractFieldErrors(e))
+      flash('✗ ' + extractError(e, 'Erreur'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   const saveAffectation = async () => {
+    const errors = {}
+    if (!form.dateAffectation) errors.dateAffectation = 'Champ obligatoire'
+    if (form.dateAffectation && form.dateAffectation < today) errors.dateAffectation = 'La date ne peut pas etre dans le passe'
+    if (!form.agentId) errors.agentId = 'Champ obligatoire'
+    if (!form.tacheId) errors.tacheId = 'Champ obligatoire'
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors)
+      return
+    }
+
     setSaving(true)
+    setFormErrors({})
     try {
       await supervisorAPI.createAffectation({
-        ...form, agentId: +form.agentId, tacheId: +form.tacheId
+        ...form,
+        agentId: +form.agentId,
+        tacheId: +form.tacheId,
       })
-      await loadAll(); setModal(null); flash('✓ Affectation créée')
-    } catch (e) { flash('✗ ' + (e.response?.data?.message || 'Erreur')) }
-    finally { setSaving(false) }
+      await loadAll()
+      setModal(null)
+      flash('✓ Affectation creee')
+    } catch (e) {
+      setFormErrors(extractFieldErrors(e))
+      flash('✗ ' + extractError(e, 'Erreur'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   const filteredA = affectations.filter(a =>
     a.agentNom.toLowerCase().includes(filter.toLowerCase()) ||
     a.chambreNumero.toLowerCase().includes(filter.toLowerCase())
   )
+
+  const tachesAffectables = taches.filter(t => t.statut !== 'TERMINEE' && t.statut !== 'ANNULEE')
 
   const stats = {
     taches: taches.length,
@@ -76,7 +142,7 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
         {msg && <div className={`alert ${msg.startsWith('✓') ? 'alert-success' : 'alert-error'}`}>{msg}</div>}
 
         <div className="tabs">
-          {[['dashboard', '▦ Tableau de bord'], ['taches', '📋 Tâches'], ['affectations', '📌 Affectations'], ['chambres', '🛏 Chambres'], ['agents', '👥 Agents']].map(([t, l]) => (
+          {[['dashboard', 'Tableau de bord'], ['taches', 'Taches'], ['affectations', 'Affectations'], ['chambres', 'Chambres'], ['agents', 'Agents']].map(([t, l]) => (
             <button key={t} className={`tab-btn ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{l}</button>
           ))}
         </div>
@@ -86,11 +152,11 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
             <div className="stats-row">
               <div className="stat-card">
                 <div className="stat-icon gold">📋</div>
-                <div><div className="stat-value">{stats.taches}</div><div className="stat-label">Tâches totales</div></div>
+                <div><div className="stat-value">{stats.taches}</div><div className="stat-label">Taches totales</div></div>
               </div>
               <div className="stat-card">
                 <div className="stat-icon orange">◷</div>
-                <div><div className="stat-value">{stats.planifiees}</div><div className="stat-label">Planifiées</div></div>
+                <div><div className="stat-value">{stats.planifiees}</div><div className="stat-label">Planifiees</div></div>
               </div>
               <div className="stat-card">
                 <div className="stat-icon orange">⟳</div>
@@ -98,7 +164,7 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
               </div>
               <div className="stat-card">
                 <div className="stat-icon green">✓</div>
-                <div><div className="stat-value">{stats.terminees}</div><div className="stat-label">Terminées</div></div>
+                <div><div className="stat-value">{stats.terminees}</div><div className="stat-label">Terminees</div></div>
               </div>
             </div>
             <div className="stats-row" style={{ gridTemplateColumns: 'repeat(2,1fr)' }}>
@@ -117,8 +183,8 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
         {tab === 'taches' && (
           <div className="fade-in">
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
-              <button className="btn btn-gold" onClick={() => { setModal({ type: 'tache' }); setForm({ typeTache: 'NETTOYAGE_STANDARD', date: new Date().toISOString().split('T')[0] }) }}>
-                + Nouvelle tâche
+              <button className="btn btn-gold" onClick={openTacheModal}>
+                + Nouvelle tache
               </button>
             </div>
             <div className="card">
@@ -127,11 +193,11 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
                   <thead><tr><th>Date</th><th>Chambre</th><th>Type</th><th>Statut</th></tr></thead>
                   <tbody>
                     {taches.length === 0
-                      ? <tr><td colSpan={4}><EmptyState icon="📋" text="Aucune tâche" /></td></tr>
+                      ? <tr><td colSpan={4}><EmptyState icon="📋" text="Aucune tache" /></td></tr>
                       : taches.map(t => (
                         <tr key={t.id}>
                           <td>{new Date(t.date).toLocaleDateString('fr-FR')}</td>
-                          <td><strong>Ch. {t.chambreNumero}</strong> — Ét. {t.chambreEtage}</td>
+                          <td><strong>Ch. {t.chambreNumero}</strong> — Et. {t.chambreEtage}</td>
                           <td><TypeBadge type={t.typeTache} /></td>
                           <td><EtatBadge etat={t.statut} /></td>
                         </tr>
@@ -152,7 +218,7 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
               </div>
               <div className="filter-count">{filteredA.length} affectation(s)</div>
               <div style={{ marginLeft: 'auto' }}>
-                <button className="btn btn-gold" onClick={() => { setModal({ type: 'affectation' }); setForm({ dateAffectation: new Date().toISOString().split('T')[0] }) }}>
+                <button className="btn btn-gold" onClick={openAffectationModal}>
                   + Nouvelle affectation
                 </button>
               </div>
@@ -160,7 +226,7 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
             <div className="card">
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Date</th><th>Agent</th><th>Chambre</th><th>Tâche</th><th>Statut</th><th>Commentaire</th></tr></thead>
+                  <thead><tr><th>Date</th><th>Agent</th><th>Chambre</th><th>Tache</th><th>Statut</th><th>Commentaire</th></tr></thead>
                   <tbody>
                     {filteredA.length === 0
                       ? <tr><td colSpan={6}><EmptyState icon="📌" text="Aucune affectation" /></td></tr>
@@ -168,7 +234,7 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
                         <tr key={a.id}>
                           <td>{new Date(a.dateAffectation).toLocaleDateString('fr-FR')}</td>
                           <td><strong>{a.agentNom}</strong><br /><span style={{ fontSize: '0.75rem', color: 'var(--gris)' }}>{a.agentEmail}</span></td>
-                          <td>Ch. {a.chambreNumero} — Ét. {a.chambreEtage}</td>
+                          <td>Ch. {a.chambreNumero} — Et. {a.chambreEtage}</td>
                           <td><TypeBadge type={a.typeTache} /></td>
                           <td><EtatBadge etat={a.statutTache} /></td>
                           <td style={{ color: 'var(--gris)', fontStyle: 'italic', fontSize: '0.82rem' }}>{a.commentaire || '—'}</td>
@@ -186,12 +252,12 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
             <div className="card">
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>N°</th><th>Étage</th><th>Type</th><th>État</th></tr></thead>
+                  <thead><tr><th>N°</th><th>Etage</th><th>Type</th><th>Etat</th></tr></thead>
                   <tbody>
                     {chambres.map(c => (
                       <tr key={c.id}>
                         <td><strong>{c.numero}</strong></td>
-                        <td>Étage {c.etage}</td>
+                        <td>Etage {c.etage}</td>
                         <td><TypeBadge type={c.type} /></td>
                         <td><EtatBadge etat={c.etat} /></td>
                       </tr>
@@ -208,7 +274,7 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
             <div className="card">
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th></tr></thead>
+                  <thead><tr><th>Nom</th><th>Email</th><th>Role</th></tr></thead>
                   <tbody>
                     {agents.length === 0
                       ? <tr><td colSpan={3}><EmptyState icon="👥" text="Aucun agent" /></td></tr>
@@ -227,63 +293,67 @@ export default function SupervisorView({ activeTab: tab, setTab }) {
         )}
       </div>
 
-      {/* Modal Tâche */}
       {modal?.type === 'tache' && (
-        <Modal title="Nouvelle tâche" onClose={() => setModal(null)}
+        <Modal title="Nouvelle tache" onClose={() => setModal(null)}
           footer={<>
             <button className="btn btn-outline" onClick={() => setModal(null)}>Annuler</button>
-            <button className="btn btn-gold" onClick={saveTache} disabled={saving}>{saving ? '...' : 'Créer'}</button>
+            <button className="btn btn-gold" onClick={saveTache} disabled={saving}>{saving ? '...' : 'Creer'}</button>
           </>}>
           <div className="form-group">
             <label className="form-label">Date *</label>
-            <input className="form-control" type="date" value={form.date || ''} onChange={e => setForm({ ...form, date: e.target.value })} />
+            <input className={`form-control ${formErrors.date ? 'field-error' : ''}`} type="date" min={today} value={form.date || ''} onChange={e => setForm({ ...form, date: e.target.value })} />
+            {formErrors.date && <small className="form-error">{formErrors.date}</small>}
           </div>
           <div className="form-group">
-            <label className="form-label">Type de tâche *</label>
-            <select className="form-control" value={form.typeTache || ''} onChange={e => setForm({ ...form, typeTache: e.target.value })}>
+            <label className="form-label">Type de tache *</label>
+            <select className={`form-control ${formErrors.typeTache ? 'field-error' : ''}`} value={form.typeTache || ''} onChange={e => setForm({ ...form, typeTache: e.target.value })}>
               <option value="NETTOYAGE_STANDARD">Nettoyage standard</option>
               <option value="NETTOYAGE_PROFOND">Nettoyage profond</option>
               <option value="REPASSAGE">Repassage</option>
-              <option value="DESINFECTION">Désinfection</option>
+              <option value="DESINFECTION">Desinfection</option>
             </select>
+            {formErrors.typeTache && <small className="form-error">{formErrors.typeTache}</small>}
           </div>
           <div className="form-group">
             <label className="form-label">Chambre *</label>
-            <select className="form-control" value={form.chambreId || ''} onChange={e => setForm({ ...form, chambreId: e.target.value })}>
+            <select className={`form-control ${formErrors.chambreId ? 'field-error' : ''}`} value={form.chambreId || ''} onChange={e => setForm({ ...form, chambreId: e.target.value })}>
               <option value="">-- Choisir --</option>
-              {chambres.map(c => <option key={c.id} value={c.id}>Ch. {c.numero} (Ét. {c.etage}) — {c.etat}</option>)}
+              {chambres.map(c => <option key={c.id} value={c.id}>Ch. {c.numero} (Et. {c.etage}) — {c.etat}</option>)}
             </select>
+            {formErrors.chambreId && <small className="form-error">{formErrors.chambreId}</small>}
           </div>
         </Modal>
       )}
 
-      {/* Modal Affectation */}
       {modal?.type === 'affectation' && (
         <Modal title="Nouvelle affectation" onClose={() => setModal(null)}
           footer={<>
             <button className="btn btn-outline" onClick={() => setModal(null)}>Annuler</button>
-            <button className="btn btn-gold" onClick={saveAffectation} disabled={saving}>{saving ? '...' : 'Créer'}</button>
+            <button className="btn btn-gold" onClick={saveAffectation} disabled={saving}>{saving ? '...' : 'Creer'}</button>
           </>}>
           <div className="form-group">
             <label className="form-label">Date *</label>
-            <input className="form-control" type="date" value={form.dateAffectation || ''} onChange={e => setForm({ ...form, dateAffectation: e.target.value })} />
+            <input className={`form-control ${formErrors.dateAffectation ? 'field-error' : ''}`} type="date" min={today} value={form.dateAffectation || ''} onChange={e => setForm({ ...form, dateAffectation: e.target.value })} />
+            {formErrors.dateAffectation && <small className="form-error">{formErrors.dateAffectation}</small>}
           </div>
           <div className="form-group">
             <label className="form-label">Agent *</label>
-            <select className="form-control" value={form.agentId || ''} onChange={e => setForm({ ...form, agentId: e.target.value })}>
+            <select className={`form-control ${formErrors.agentId ? 'field-error' : ''}`} value={form.agentId || ''} onChange={e => setForm({ ...form, agentId: e.target.value })}>
               <option value="">-- Choisir un agent --</option>
               {agents.map(a => <option key={a.id} value={a.id}>{a.nom} ({a.email})</option>)}
             </select>
+            {formErrors.agentId && <small className="form-error">{formErrors.agentId}</small>}
           </div>
 
           <div className="form-group">
-            <label className="form-label">Tâche *</label>
-            <select className="form-control" value={form.tacheId || ''} onChange={e => setForm({ ...form, tacheId: e.target.value })}>
+            <label className="form-label">Tache *</label>
+            <select className={`form-control ${formErrors.tacheId ? 'field-error' : ''}`} value={form.tacheId || ''} onChange={e => setForm({ ...form, tacheId: e.target.value })}>
               <option value="">-- Choisir --</option>
-              {taches.filter(t => t.statut !== 'TERMINEE').map(t => (
+              {tachesAffectables.map(t => (
                 <option key={t.id} value={t.id}>Ch. {t.chambreNumero} — {t.typeTache} ({t.statut})</option>
               ))}
             </select>
+            {formErrors.tacheId && <small className="form-error">{formErrors.tacheId}</small>}
           </div>
           <div className="form-group">
             <label className="form-label">Commentaire</label>

@@ -378,6 +378,18 @@ select.form-control { cursor: pointer; }
 
 .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
+.field-error {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px rgba(168, 50, 50, 0.12);
+}
+
+.form-error {
+  display: block;
+  margin-top: 6px;
+  color: var(--danger);
+  font-size: 0.78rem;
+}
+
 /* ── Table ───────────────────────────────────────────────────── */
 .table-wrap { overflow-x: auto; }
 
